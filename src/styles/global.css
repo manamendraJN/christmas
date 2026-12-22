@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens: colours from her photo (cedar tree, burgundy dress,
+   gold cross, warm church light). Use only these values.
+   ------------------------------------------------------------------ */
+@theme static {
+  --color-night: #0b1410;
+  --color-pine: #12201a;
+  --color-cedar: #1a2c24;
+  --color-cedar-light: #2c4a36;
+  --color-burgundy: #6b1d2a;
+  --color-burgundy-deep: #4a121d;
+  --color-gold: #d8bf8e;
+  --color-gold-light: #ecdcb6;
+  --color-gold-deep: #a88b57;
+  --color-warm: #f4ede1;
+  --color-linen: #b5ae9f;
+  --color-candle: #ffc27a;
+  --color-paper: #f3eadb;
+  --color-ink: #2b1b1c;
+  --color-ink-soft: #6a5a50;
+
+  --font-serif: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Jost Variable", "Jost", ui-sans-serif, system-ui, sans-serif;
+
+  --text-hero: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  --text-h2: clamp(1.75rem, 1.35rem + 1.5vw, 2.75rem);
+  --text-h3: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-letter: clamp(1.1875rem, 1.1rem + 0.45vw, 1.4375rem);
+  --text-small: 0.875rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+:root {
+  --section-pad: clamp(4rem, 3rem + 4vw, 7rem);
+  --side: clamp(1.25rem, 0.5rem + 3.5vw, 3rem);
+  --radius: 14px;
+  --hairline: 1px solid rgb(216 191 142 / 0.18);
+}
+
+/* ------------------------------------------------------------------ base */
+html {
+  overflow-x: clip;
+  background: var(--color-night);
+  color: var(--color-warm);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 350;
+  line-height: 1.65;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.is-locked,
+html.is-locked body {
+  overflow: hidden;
+}
+
+::selection {
+  background: rgb(216 191 142 / 0.35);
+  color: var(--color-warm);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* film grain: 3.5%, never blocks taps */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ shared pieces */
+.section {
+  position: relative;
+  padding: var(--section-pad) var(--side);
+}
+
+.section-head {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-inline: auto;
+  max-width: 40rem;
+}
+
+.section-title {
+  font-size: var(--text-h2);
+  color: var(--color-warm);
+}
+
+.hint {
+  margin-top: 0.75rem;
+  color: var(--color-linen);
+  font-size: 1rem;
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 52px;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-night);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.25s var(--ease-out-quart),
+    transform 0.2s var(--ease-out-quart),
+    box-shadow 0.35s var(--ease-out-quart);
+  box-shadow: 0 0 0 0 rgb(255 194 122 / 0);
+}
+
+.btn-gold:hover {
+  background: var(--color-gold-light);
+  box-shadow: 0 0 36px 2px rgb(255 194 122 / 0.22);
+}
+
+.btn-gold:active {
+  transform: scale(0.97);
+}
+
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgb(216 191 142 / 0.4);
+  color: var(--color-gold);
+  font-size: 0.95rem;
+  transition:
+    background-color 0.25s var(--ease-out-quart),
+    border-color 0.25s var(--ease-out-quart);
+}
+
+.btn-quiet:hover {
+  background: rgb(216 191 142 / 0.08);
+  border-color: rgb(216 191 142 / 0.7);
+}
+
+/* snow canvas: above the gift screen at first, then behind the words */
+.snow {
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 100lvh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+html.is-locked .snow {
+  z-index: 65;
+}
+
+/* Sinhala words (like the one after her name): a serif made for Sinhala, always upright */
+[lang='si'] {
+  font-family: 'Abhaya Libre', var(--font-serif);
+  font-style: normal;
+  font-synthesis: none;
+}
+
+/* sections off screen rest (saves work and battery) */
+.is-away *,
+.is-away *::before,
+.is-away *::after {
+  animation-play-state: paused !important;
+}
+
+/* everything that moves by itself can be paused */
+html.motion-paused *,
+html.motion-paused *::before,
+html.motion-paused *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

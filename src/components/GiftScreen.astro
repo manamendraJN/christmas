@@ -1,0 +1,172 @@
+---
+import { gift } from '../content/gift';
+import Txt from './Txt.astro';
+const g = gift.giftScreen;
+---
+
+<div class="gift" role="dialog" aria-modal="true" aria-labelledby="gift-title" data-gift>
+  <div class="gift-inner">
+    <div class="gift-light" aria-hidden="true" data-gift-light>
+      <span class="gift-light-thread"></span>
+      <span class="gift-light-halo"></span>
+      <span class="gift-light-core"></span>
+    </div>
+    <p class="gift-kicker" data-gift-fade>{g.kicker}</p>
+    <p class="gift-for" id="gift-title" data-gift-fade>
+      <span class="gift-for-word">{g.forWord}</span>
+      <span class="gift-name"><Txt text={gift.callName} /></span>
+    </p>
+    <button class="btn-gold gift-open" type="button" data-gift-open data-gift-fade>
+      {g.button}
+    </button>
+    <p class="gift-hint" data-gift-fade>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path>
+        <path d="M15.5 9a4 4 0 0 1 0 6"></path>
+        <path d="M18 6.5a7.5 7.5 0 0 1 0 11"></path>
+      </svg>
+      {g.hint}
+    </p>
+  </div>
+</div>
+
+<style>
+  .gift {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: var(--side);
+    text-align: center;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 50% at 50% 40%, rgb(40 62 48 / 0.55) 0%, transparent 70%),
+      radial-gradient(120% 80% at 50% 110%, rgb(74 18 29 / 0.35) 0%, transparent 60%),
+      var(--color-night);
+  }
+
+  :global(html.no-js) .gift {
+    display: none;
+  }
+
+  /* the light hangs on a thin gold thread, like an ornament */
+  .gift-light-thread {
+    position: absolute;
+    left: 50%;
+    bottom: calc(50% + 0.9rem);
+    width: 1px;
+    height: 100lvh;
+    background: linear-gradient(to bottom, transparent 0%, rgb(216 191 142 / 0.15) 40%, rgb(216 191 142 / 0.6) 100%);
+  }
+
+  .gift-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .gift-light {
+    position: relative;
+    width: 7.5rem;
+    height: 7.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .gift-light-halo,
+  .gift-light-core {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+
+  .gift-light-halo {
+    background: radial-gradient(
+      circle,
+      rgb(255 214 160 / 0.55) 0%,
+      rgb(255 182 110 / 0.22) 30%,
+      rgb(255 160 80 / 0.07) 52%,
+      transparent 70%
+    );
+    animation: breathe 4.8s ease-in-out infinite;
+  }
+
+  /* a small four-point glint in the middle */
+  .gift-light-core {
+    inset: 50% auto auto 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    translate: -50% -50%;
+    border-radius: 0;
+    background:
+      radial-gradient(circle, #fff6e6 0 8%, rgb(255 226 176 / 0.9) 14%, transparent 34%),
+      linear-gradient(to right, transparent 0, rgb(255 230 190 / 0.9) 50%, transparent 100%) center / 100% 1.5px no-repeat,
+      linear-gradient(to bottom, transparent 0, rgb(255 230 190 / 0.9) 50%, transparent 100%) center / 1.5px 100% no-repeat;
+    animation: glint 4.8s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(0.92);
+      opacity: 0.85;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+  }
+
+  @keyframes glint {
+    0%,
+    100% {
+      transform: scale(0.9) rotate(0deg);
+    }
+    50% {
+      transform: scale(1.05) rotate(8deg);
+    }
+  }
+
+  .gift-kicker {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+    color: var(--color-linen);
+  }
+
+  .gift-for {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+    font-family: var(--font-serif);
+    line-height: 1.05;
+  }
+
+  .gift-for-word {
+    font-style: italic;
+    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+    color: var(--color-gold);
+  }
+
+  .gift-name {
+    font-weight: 500;
+    font-size: clamp(2.75rem, 1.9rem + 3.6vw, 4.25rem);
+    color: var(--color-warm);
+    letter-spacing: -0.01em;
+  }
+
+  .gift-open {
+    margin-top: 2.5rem;
+  }
+
+  .gift-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: var(--text-small);
+    color: var(--color-linen);
+  }
+</style>

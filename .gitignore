@@ -155,3 +155,13 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# ---- Christmas gift ----
+# Her photos are private. Never upload them to the public repository.
+image.jpg
+image2.jpg
+src/assets/photos/
+# build output and generated files
+dist/
+.astro/
+shots/

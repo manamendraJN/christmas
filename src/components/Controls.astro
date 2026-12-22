@@ -1,0 +1,96 @@
+---
+import { gift } from '../content/gift';
+const c = gift.controls;
+---
+
+<div class="controls" data-controls>
+  <button
+    class="ctrl"
+    type="button"
+    aria-pressed="true"
+    aria-label={c.sound}
+    title={c.sound}
+    data-sound
+  >
+    <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path>
+      <path d="M15.5 9a4 4 0 0 1 0 6"></path>
+      <path d="M18 6.5a7.5 7.5 0 0 1 0 11"></path>
+    </svg>
+    <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path>
+      <path d="M16 9.5l5 5M21 9.5l-5 5"></path>
+    </svg>
+  </button>
+  <button
+    class="ctrl"
+    type="button"
+    aria-pressed="false"
+    aria-label={c.pause}
+    title={c.pause}
+    data-motion
+  >
+    <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 6.5v11M15 6.5v11"></path>
+    </svg>
+    <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8.5 6.5v11l9-5.5z"></path>
+    </svg>
+  </button>
+</div>
+
+<style>
+  .controls {
+    position: fixed;
+    top: max(0.875rem, calc(env(safe-area-inset-top) + 0.5rem));
+    right: max(0.875rem, calc(env(safe-area-inset-right) + 0.5rem));
+    z-index: 50;
+    display: flex;
+    gap: 0.5rem;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  :global(html.no-js) .controls {
+    display: none;
+  }
+
+  .ctrl {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgb(216 191 142 / 0.35);
+    background: rgb(11 20 16 / 0.62);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: var(--color-gold);
+    transition:
+      border-color 0.25s var(--ease-out-quart),
+      background-color 0.25s var(--ease-out-quart);
+  }
+
+  .ctrl:hover {
+    border-color: rgb(216 191 142 / 0.75);
+    background: rgb(26 44 36 / 0.8);
+  }
+
+  .ctrl svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* sound button: pressed = music on; motion button: pressed = paused */
+  .ctrl[data-sound][aria-pressed='false'] .icon-on,
+  .ctrl[data-sound][aria-pressed='true'] .icon-off,
+  .ctrl[data-motion][aria-pressed='true'] .icon-on,
+  .ctrl[data-motion][aria-pressed='false'] .icon-off {
+    display: none;
+  }
+</style>
