@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // The link you will send her. If you pick a different Cloudflare Pages
 // name, change it here so the WhatsApp preview image works.
-const SITE_URL = 'https://shenuka-christmas.pages.dev';
+const SITE_URL = 'https://christmaswishe.depthwyn.com';
 
 export default defineConfig({
   site: SITE_URL,
