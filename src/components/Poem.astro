@@ -1,6 +1,5 @@
 ---
 import { gift } from '../content/gift';
-import TapCue from './TapCue.astro';
 const p = gift.poem;
 ---
 
@@ -37,7 +36,6 @@ const p = gift.poem;
     ></button>
   </div>
 
-  <span class="poem-cue"><TapCue dir="up" label={gift.tap} /></span>
 </div>
 
 <style>
@@ -82,15 +80,17 @@ const p = gift.poem;
     grid-area: 1 / 1;
   }
 
+  /* every poem line stays on one line: the text shrinks to fit narrow phones
+     (the longest line is about 21.4 times the font size wide) */
   .poem-text {
-    font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
+    font-size: min(1.4rem, calc((100vw - 2.75rem) / 22.5));
     line-height: 1.75;
     color: var(--color-warm);
-    text-wrap: balance;
   }
 
   .poem-line {
     display: block;
+    white-space: nowrap;
   }
 
   .poem-line + .poem-line {
@@ -143,17 +143,6 @@ const p = gift.poem;
     display: none;
   }
 
-  .poem-cue {
-    display: block;
-    width: max-content;
-    margin: 1.35rem auto 0;
-    transition: opacity 0.35s ease-out;
-  }
-
-  .poem.is-open .poem-cue {
-    opacity: 0;
-  }
-
   /* ripples from her touch (added by the script) */
   :global(.poem-ripple) {
     position: absolute;
@@ -167,8 +156,7 @@ const p = gift.poem;
   }
 
   :global(html.no-js) .poem-water,
-  :global(html.no-js) .poem-open,
-  :global(html.no-js) .poem-cue {
+  :global(html.no-js) .poem-open {
     display: none;
   }
 </style>
