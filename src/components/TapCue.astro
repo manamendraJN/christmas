@@ -1,0 +1,89 @@
+---
+/**
+ * A glowing gold arrow (with an optional "tap here" label) that shows
+ * where to tap. It gently nudges toward what it points at.
+ */
+type Props = {
+  dir: 'up' | 'down' | 'left';
+  label?: string;
+};
+
+const { dir, label } = Astro.props;
+
+// one arrow shape, drawn pointing up, turned for the other directions
+const ARROW = 'M12 1 L22.5 14.5 Q17.5 11.6 14.2 12.4 L13.2 33 Q12 35.4 10.8 33 L9.8 12.4 Q6.5 11.6 1.5 14.5 Z';
+const shape = {
+  up: { viewBox: '0 0 24 36', turn: undefined },
+  down: { viewBox: '0 0 24 36', turn: 'rotate(180 12 18)' },
+  left: { viewBox: '0 0 36 24', turn: 'translate(0 24) rotate(-90)' },
+}[dir];
+---
+
+<span class={`tap-cue dir-${dir}`} aria-hidden="true">
+  <svg viewBox={shape.viewBox}><path d={ARROW} transform={shape.turn}></path></svg>
+  {label && <span class="tap-cue-text">{label}</span>}
+</span>
+
+<style>
+  .tap-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    pointer-events: none;
+    animation: tap-nudge 1.6s ease-in-out var(--cue-delay, 0s) infinite;
+  }
+
+  /* the arrow is always the part nearest to what it points at */
+  .dir-up {
+    flex-direction: column;
+    --ny: -7px;
+  }
+
+  .dir-down {
+    flex-direction: column-reverse;
+    --ny: 7px;
+  }
+
+  .dir-left {
+    flex-direction: row;
+    gap: 0.5rem;
+    --nx: -8px;
+  }
+
+  @keyframes tap-nudge {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: var(--nx, 0) var(--ny, 0);
+    }
+  }
+
+  svg {
+    display: block;
+    width: var(--arrow, 0.95rem);
+    height: auto;
+    overflow: visible;
+    fill: #f3e3bb;
+    filter: drop-shadow(0 0 4px rgb(255 205 140 / 0.9)) drop-shadow(0 0 12px rgb(255 170 90 / 0.45));
+  }
+
+  .dir-left svg {
+    width: calc(var(--arrow, 0.95rem) * 1.5);
+  }
+
+  .tap-cue-text {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: var(--cue-text, 1.3rem);
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: #f6e7c4;
+    text-shadow:
+      0 0 12px rgb(255 194 122 / 0.75),
+      0 1px 2px rgb(0 0 0 / 0.55);
+  }
+</style>

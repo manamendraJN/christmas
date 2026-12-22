@@ -1,0 +1,9 @@
+# A private Christmas gift. Link previews only, no search engines.
+User-agent: WhatsApp
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: *
+Disallow: /

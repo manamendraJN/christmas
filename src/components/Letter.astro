@@ -1,0 +1,367 @@
+---
+import { gift } from '../content/gift';
+import Txt from './Txt.astro';
+import TapCue from './TapCue.astro';
+const l = gift.letter;
+---
+
+<section class="section letter" id="letter" aria-labelledby="letter-title" data-letter>
+  <div class="letter-glow" aria-hidden="true"></div>
+
+  <div class="section-head">
+    <h2 class="section-title" id="letter-title" data-reveal-title>{l.title}</h2>
+    <p class="hint letter-hint" data-letter-hint>{l.hint}</p>
+  </div>
+
+  <div class="letter-stage">
+    <div class="envelope" data-envelope>
+      <div class="env-back"></div>
+      <div class="env-peek" data-env-peek aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="env-front"></div>
+      <div class="env-flap" data-env-flap>
+        <div class="env-flap-face env-flap-out"></div>
+        <div class="env-flap-face env-flap-in"></div>
+      </div>
+      <button
+        class="seal"
+        type="button"
+        aria-label={l.sealLabel}
+        aria-controls="letter-paper"
+        aria-expanded="false"
+        data-seal
+      >
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <radialGradient id="wax" cx="38%" cy="32%" r="75%">
+              <stop offset="0%" stop-color="#f6e6c2"></stop>
+              <stop offset="40%" stop-color="#d8bf8e"></stop>
+              <stop offset="100%" stop-color="#9c7f4b"></stop>
+            </radialGradient>
+          </defs>
+          <path
+            fill="url(#wax)"
+            d="M50 3c7 0 10 4 16 6s11 2 15 7 2 10 5 15 8 9 7 16-6 9-7 15 2 12-3 16-11 3-16 6-9 9-17 9-11-5-17-8-12-2-16-7-1-10-4-15-8-9-8-16 5-10 6-16-2-11 3-16 10-4 15-7 9-5 18-5z"
+          ></path>
+          <circle cx="50" cy="50" r="29" fill="none" stroke="#8f7442" stroke-opacity=".55" stroke-width="1.6"></circle>
+          <circle cx="50" cy="50" r="25.5" fill="none" stroke="#fff3d6" stroke-opacity=".35" stroke-width=".8"></circle>
+          <text
+            x="50"
+            y="51"
+            text-anchor="middle"
+            dominant-baseline="middle"
+            font-family="Cormorant Garamond Variable, Cormorant Garamond, Georgia, serif"
+            font-style="italic"
+            font-weight="600"
+            font-size="38"
+            fill="#7d5f30">S</text
+          >
+        </svg>
+      </button>
+      <span class="seal-cue"><TapCue dir="down" label={gift.tap} /></span>
+    </div>
+
+    <article class="paper" id="letter-paper" tabindex="-1" aria-labelledby="letter-title" data-paper>
+      <div class="paper-mark" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 40 40"><path d="M20 2 Q21.6 18.4 38 20 Q21.6 21.6 20 38 Q18.4 21.6 2 20 Q18.4 18.4 20 2Z"></path></svg>
+        <span></span>
+      </div>
+      <p class="paper-greeting" data-letter-text><Txt text={l.greeting} /></p>
+      {l.paragraphs.map((p) => <p data-letter-text>{p}</p>)}
+      <p class="paper-closing" data-letter-text>{l.closing}</p>
+      <p class="paper-signature" data-letter-text>{l.signature}</p>
+    </article>
+  </div>
+</section>
+
+<style>
+  .letter {
+    padding-bottom: calc(var(--section-pad) * 0.9);
+    overflow-x: clip;
+  }
+
+  .letter-glow {
+    position: absolute;
+    left: 50%;
+    top: clamp(16rem, 14rem + 10vw, 24rem);
+    width: min(70rem, 140vw);
+    aspect-ratio: 1.4;
+    translate: -50% -50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 190 120 / 0.13),
+      rgb(107 29 42 / 0.12) 45%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .letter-stage {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  }
+
+  /* ---------------- envelope ---------------- */
+  .letter-stage > * {
+    grid-area: 1 / 1;
+  }
+
+  .envelope {
+    position: relative;
+    z-index: 3;
+    --seal: clamp(4.25rem, 3.6rem + 2.5vw, 5.25rem);
+    width: min(100%, 30rem);
+    aspect-ratio: 1.55;
+    perspective: 1400px;
+  }
+
+  :global(html.no-js) .envelope,
+  :global(html.no-js) .letter-hint {
+    display: none;
+  }
+
+  .env-back,
+  .env-front,
+  .env-peek {
+    position: absolute;
+  }
+
+  /* a plain shadow on the base: cheap to draw, even while the flap moves */
+  .env-back {
+    inset: 0;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #2f0b13, #45111c);
+    box-shadow: 0 30px 44px -6px rgb(0 0 0 / 0.5);
+  }
+
+  .env-peek {
+    left: 7%;
+    right: 7%;
+    top: 7%;
+    height: 82%;
+    padding: 9% 9%;
+    border-radius: 3px;
+    background: var(--color-paper);
+    display: grid;
+    align-content: start;
+    gap: 0.7rem;
+  }
+
+  .env-peek span {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: rgb(43 27 28 / 0.14);
+  }
+
+  .env-peek span:nth-child(1) {
+    width: 38%;
+  }
+
+  .env-peek span:nth-child(3) {
+    width: 72%;
+  }
+
+  /* the pocket, satin like her dress */
+  .env-front {
+    inset: 0;
+    border-radius: 8px;
+    clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(
+      112deg,
+      #4a121d 0%,
+      #651b28 24%,
+      #7d2a39 33%,
+      #5e1925 44%,
+      #4d1420 64%,
+      #6a2030 80%,
+      #4f1520 100%
+    );
+  }
+
+  .env-front::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 100%, 50% 47%, 100% 100%);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.12));
+  }
+
+  .env-flap {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 58%;
+    z-index: 3;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+  }
+
+  .env-flap-face {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    backface-visibility: hidden;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .env-flap-out {
+    background: linear-gradient(170deg, #74222f 0%, #5e1925 55%, #4f1520 100%);
+  }
+
+  .env-flap-in {
+    transform: rotateX(180deg);
+    background: linear-gradient(0deg, #3d0f18, #2f0b13);
+  }
+
+  /* ---------------- wax seal ---------------- */
+  .seal {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    z-index: 4;
+    width: var(--seal);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    transition: transform 0.3s var(--ease-out-quart);
+  }
+
+  .seal svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
+  }
+
+  .seal::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid rgb(236 220 182 / 0.6);
+    animation: invite 2.8s var(--ease-out-quart) infinite;
+    pointer-events: none;
+  }
+
+  @keyframes invite {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.8;
+    }
+    80%,
+    100% {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+  }
+
+  /* "tap here" above the seal; fades the moment she taps it */
+  .seal-cue {
+    position: absolute;
+    left: 50%;
+    bottom: calc(45% + var(--seal) / 2 + 0.7rem);
+    z-index: 4;
+    translate: -50% 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease-out;
+  }
+
+  .seal[aria-expanded='true'] ~ .seal-cue {
+    opacity: 0;
+  }
+
+  .seal:hover {
+    transform: scale(1.05);
+  }
+
+  .seal:focus-visible {
+    outline-offset: 8px;
+    border-radius: 50%;
+  }
+
+  /* ---------------- the letter ---------------- */
+  .paper {
+    position: relative;
+    width: min(100%, 40rem);
+    padding: clamp(2.25rem, 1.4rem + 4vw, 4.25rem) clamp(1.5rem, 0.6rem + 4.4vw, 4.5rem);
+    border-radius: 4px;
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: var(--text-letter);
+    line-height: 1.62;
+    background:
+      radial-gradient(120% 90% at 50% 0%, transparent 60%, rgb(168 139 87 / 0.12) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .25 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+      var(--color-paper);
+    box-shadow:
+      0 40px 90px -30px rgb(0 0 0 / 0.7),
+      0 12px 30px -12px rgb(0 0 0 / 0.45);
+  }
+
+  :global(html.js) .paper:not(.is-open) {
+    display: none;
+  }
+
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0.75rem;
+    border: 1px solid rgb(168 139 87 / 0.38);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .paper:focus {
+    outline: none;
+  }
+
+  .paper-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .paper-mark span {
+    width: 3.5rem;
+    height: 1px;
+    background: rgb(168 139 87 / 0.55);
+  }
+
+  .paper-mark svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: var(--color-gold-deep);
+  }
+
+  .paper p + p {
+    margin-top: 1em;
+  }
+
+  .paper-greeting {
+    font-style: italic;
+    font-size: 1.12em;
+  }
+
+  .paper .paper-closing {
+    margin-top: 1.6em;
+    font-style: italic;
+    color: var(--color-ink-soft);
+  }
+
+  .paper .paper-signature {
+    margin-top: 0.1em;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.7em;
+    line-height: 1.2;
+    color: var(--color-burgundy);
+  }
+</style>

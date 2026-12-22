@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import GiftScreen from '../components/GiftScreen.astro';
+import Controls from '../components/Controls.astro';
+import Hero from '../components/Hero.astro';
+import Letter from '../components/Letter.astro';
+import Wishes from '../components/Wishes.astro';
+import Finale from '../components/Finale.astro';
+---
+
+<Base>
+  <canvas class="snow" aria-hidden="true" data-snow></canvas>
+  <GiftScreen />
+  <Controls />
+  <main>
+    <Hero />
+    <Letter />
+    <Wishes />
+    <Finale />
+  </main>
+</Base>
+
+<script>
+  import '../scripts/main';
+</script>

@@ -1,0 +1,541 @@
+---
+import { getImage } from 'astro:assets';
+import wishPhoto from '../assets/photos/wish.jpg';
+import { gift } from '../content/gift';
+import TapCue from './TapCue.astro';
+
+const w = gift.wishes;
+
+const [avif, webp, jpg] = await Promise.all([
+  getImage({ src: wishPhoto, widths: [480, 683], format: 'avif', quality: 64 }),
+  getImage({ src: wishPhoto, widths: [480, 683], format: 'webp', quality: 80 }),
+  getImage({ src: wishPhoto, width: 683, format: 'jpg', quality: 82 }),
+]);
+const photoSizes = '(min-width: 880px) 26rem, min(80vw, 22rem)';
+
+/* ---- a cedar branch, drawn once at build time (same result every build) ---- */
+const VB_W = 600;
+const VB_H = 110;
+let seed = 11;
+const rand = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+const P0 = [-12, 44], P1 = [170, 14], P2 = [410, 70], P3 = [612, 30];
+const bez = (t: number) => {
+  const u = 1 - t;
+  const x = u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0];
+  const y = u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1];
+  return [x, y];
+};
+const tangent = (t: number) => {
+  const [x1, y1] = bez(Math.max(0, t - 0.002));
+  const [x2, y2] = bez(Math.min(1, t + 0.002));
+  return Math.atan2(y2 - y1, x2 - x1);
+};
+const f = (n: number) => n.toFixed(1);
+
+const sprig = (t: number, side: number, len: number) => {
+  const [sx, sy] = bez(t);
+  const base = tangent(t);
+  // sprigs lean forward along the branch and droop a little
+  const ang = base + side * (0.55 + rand() * 0.45) + 0.18;
+  const ex = sx + Math.cos(ang) * len;
+  const ey = sy + Math.sin(ang) * len + len * 0.12;
+  const cx = (sx + ex) / 2 + Math.cos(ang + Math.PI / 2) * len * 0.12 * side;
+  const cy = (sy + ey) / 2 + Math.sin(ang + Math.PI / 2) * len * 0.12 * side;
+  let d = `M${f(sx)} ${f(sy)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`;
+  const needles = 6 + Math.floor(rand() * 4);
+  for (let i = 1; i <= needles; i++) {
+    const s = 0.12 + (i / needles) * 0.88;
+    const u = 1 - s;
+    const px = u * u * sx + 2 * u * s * cx + s * s * ex;
+    const py = u * u * sy + 2 * u * s * cy + s * s * ey;
+    const nl = (1 - s * 0.55) * (7 + rand() * 4);
+    for (const k of [-1, 1]) {
+      const na = ang + k * (0.62 + rand() * 0.3);
+      d += `M${f(px)} ${f(py)}L${f(px + Math.cos(na) * nl)} ${f(py + Math.sin(na) * nl)}`;
+    }
+  }
+  return d;
+};
+
+let back = '';
+let front = '';
+for (let t = 0.02; t < 0.99; t += 0.034) {
+  back += sprig(t + rand() * 0.01, -1, 26 + rand() * 18);
+  back += sprig(t + 0.017, 1, 24 + rand() * 16);
+  if (rand() > 0.35) front += sprig(t + 0.008, rand() > 0.5 ? 1 : -1, 18 + rand() * 14);
+}
+const [sx0, sy0] = bez(0);
+const stem = `M${f(sx0)} ${f(sy0)}C${P1.join(' ')} ${P2.join(' ')} ${P3.join(' ')}`;
+
+// where each ornament hangs on the stem
+const xOnStem = (X: number) => {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (bez(mid)[0] < X) lo = mid;
+    else hi = mid;
+  }
+  return bez((lo + hi) / 2)[1];
+};
+const hangX = [0.13, 0.37, 0.62, 0.86];
+const strings = ['2.25rem', '4.75rem', '3rem', '5.25rem'];
+const ornaments = w.items.map((item, i) => ({
+  ...item,
+  left: `${(hangX[i] * 100).toFixed(2)}%`,
+  top: `${((xOnStem(hangX[i] * VB_W) / VB_W) * 100).toFixed(2)}cqw`,
+  len: strings[i],
+  sway: (5.2 + i * 0.7).toFixed(1),
+  cueDelay: (i * 0.18).toFixed(2),
+  swayDelay: (-i * 1.3).toFixed(1),
+}));
+---
+
+<section class="section wishes" id="wishes" aria-labelledby="wishes-title" data-wishes>
+  <div class="wishes-grid">
+    <div class="wishes-side">
+      <div class="section-head wishes-head">
+        <h2 class="section-title" id="wishes-title" data-reveal-title>{w.title}</h2>
+        <p class="hint" data-wishes-hint>{w.hint}</p>
+      </div>
+
+      <div class="branch" data-branch>
+        <svg class="branch-svg" viewBox={`0 0 ${VB_W} ${VB_H}`} aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+          <path class="branch-back" d={back}></path>
+          <path class="branch-stem" d={stem}></path>
+          <path class="branch-front" d={front}></path>
+        </svg>
+
+        {
+          ornaments.map((o) => (
+            <button
+              class="orn"
+              type="button"
+              aria-pressed="false"
+              aria-label={`Open the wish: ${o.name}`}
+              data-orn={o.key}
+              style={`--left:${o.left};--top:${o.top};--len:${o.len};--sway:${o.sway}s;--sway-delay:${o.swayDelay}s;--cue-delay:${o.cueDelay}s`}
+            >
+              <span class="orn-swing" data-orn-swing>
+                <span class="orn-string" />
+                <span class="orn-cap" />
+                <span class={`orn-ball tone-${o.tone}`}>
+                  <span class="orn-light" />
+                  <span class="orn-shine" />
+                </span>
+                <span class="orn-foot" aria-hidden="true">
+                  <span class="orn-label">{o.name}</span>
+                  <span class="orn-cue">
+                    <TapCue dir="up" label={gift.tap} />
+                  </span>
+                </span>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="wish-card" aria-live="polite" data-wish-card>
+        <p class="wish-waiting" data-wish-waiting>{w.waiting}</p>
+        <ol class="wish-list">
+          {
+            w.items.map((item) => (
+              <li class="wish" data-wish={item.key}>
+                <p class="wish-name">{item.name}</p>
+                <p class="wish-text">{item.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <p class="wish-done" data-wish-done>{w.done}</p>
+    </div>
+
+    <figure class="wish-photo" data-wish-photo>
+      <div class="arch" data-arch>
+        <div class="arch-clip" data-arch-clip>
+          <div class="arch-inner" data-arch-inner>
+            <picture>
+              <source type="image/avif" srcset={avif.srcSet.attribute} sizes={photoSizes} />
+              <source type="image/webp" srcset={webp.srcSet.attribute} sizes={photoSizes} />
+              <img
+                src={jpg.src}
+                alt={w.photoAlt}
+                width={wishPhoto.width}
+                height={wishPhoto.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+            <span class="arch-tone" aria-hidden="true"></span>
+          </div>
+        </div>
+        <span class="arch-line" aria-hidden="true" data-arch-line></span>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .wishes {
+    overflow: clip;
+  }
+
+  .wishes-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: clamp(3rem, 2rem + 4vw, 5rem);
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 880px) {
+    .wishes-grid {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      align-items: center;
+      gap: clamp(3rem, 6vw, 6.5rem);
+    }
+
+    .wishes-head {
+      text-align: left;
+      margin-inline: 0;
+    }
+  }
+
+  /* ---------------- branch + ornaments ---------------- */
+  .branch {
+    position: relative;
+    container-type: inline-size;
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    padding-bottom: 11.75rem;
+  }
+
+  .branch-svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .branch-back {
+    fill: none;
+    stroke: #22402f;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .branch-front {
+    fill: none;
+    stroke: #3c6a4b;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+
+  .branch-stem {
+    fill: none;
+    stroke: #4a3826;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+  }
+
+  .orn {
+    --ball: clamp(3.25rem, 2.5rem + 3vw, 4.5rem);
+    position: absolute;
+    left: var(--left);
+    top: calc(var(--top) - 2px);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+    animation: sway var(--sway) ease-in-out var(--sway-delay) infinite alternate;
+    border-radius: 0;
+  }
+
+  .orn:focus-visible {
+    outline: none;
+  }
+
+  .orn:focus-visible .orn-ball {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 5px;
+  }
+
+  @keyframes sway {
+    from {
+      transform: rotate(-1.8deg);
+    }
+    to {
+      transform: rotate(1.8deg);
+    }
+  }
+
+  .orn-swing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: 50% 0;
+  }
+
+  .orn-string {
+    width: 1px;
+    height: var(--len);
+    background: linear-gradient(#8d7a59, #c2a777);
+  }
+
+  .orn-cap {
+    width: calc(var(--ball) * 0.24);
+    height: calc(var(--ball) * 0.15);
+    margin-bottom: -2px;
+    border-radius: 2px 2px 1px 1px;
+    background: linear-gradient(90deg, #8f7442, #ecdcb6 45%, #a88b57);
+    position: relative;
+    z-index: 1;
+  }
+
+  .orn-ball {
+    position: relative;
+    width: var(--ball);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow:
+      inset -6px -8px 16px rgb(0 0 0 / 0.35),
+      0 10px 24px -8px rgb(0 0 0 / 0.6);
+    transition: box-shadow 0.6s var(--ease-out-quart);
+  }
+
+  .tone-burgundy {
+    background: radial-gradient(circle at 34% 30%, #b04a5c 0%, #6b1d2a 48%, #330a12 100%);
+  }
+  .tone-gold {
+    background: radial-gradient(circle at 34% 30%, #fbefd2 0%, #d8bf8e 42%, #7e6436 100%);
+  }
+  .tone-pine {
+    background: radial-gradient(circle at 34% 30%, #6d9c7b 0%, #2c4a36 48%, #0e1d15 100%);
+  }
+  .tone-pearl {
+    background: radial-gradient(circle at 34% 30%, #ffffff 0%, #ebe3d5 44%, #9d9383 100%);
+  }
+
+  .orn-shine {
+    position: absolute;
+    left: 20%;
+    top: 14%;
+    width: 30%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.75), transparent);
+    filter: blur(1px);
+  }
+
+  /* the light inside the glass, switched on when opened */
+  .orn-light {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 55%, rgb(255 236 200 / 0.95) 0%, rgb(255 194 122 / 0.55) 30%, transparent 70%);
+    opacity: 0;
+    mix-blend-mode: screen;
+    transition: opacity 0.9s var(--ease-out-quart);
+  }
+
+  .orn.is-lit .orn-light {
+    opacity: 1;
+  }
+
+  .orn.is-lit .orn-ball {
+    box-shadow:
+      inset -6px -8px 16px rgb(0 0 0 / 0.25),
+      0 0 34px 6px rgb(255 194 122 / 0.4),
+      0 10px 24px -8px rgb(0 0 0 / 0.6);
+  }
+
+  /* under each ball: an arrow until it is opened, then the wish's name */
+  .orn-foot {
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    margin-top: 0.6rem;
+  }
+
+  .orn-foot > * {
+    grid-area: 1 / 1;
+  }
+
+  .orn-cue {
+    --arrow: 0.8rem;
+    --cue-text: 1.05rem;
+    transition: opacity 0.4s ease-out;
+  }
+
+  .orn.is-lit .orn-cue {
+    opacity: 0;
+  }
+
+  :global(html.no-js) .orn-cue {
+    display: none;
+  }
+
+  .orn-label {
+    font-size: 0.8125rem;
+    color: var(--color-linen);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-out-quart);
+  }
+
+  .orn.is-lit .orn-label {
+    opacity: 1;
+  }
+
+  /* ---------------- wish text ---------------- */
+  .wish-card {
+    display: grid;
+    min-height: 7.5rem;
+    margin-top: 0.5rem;
+    text-align: center;
+  }
+
+  .wish-card > *,
+  .wish-list > * {
+    grid-area: 1 / 1;
+  }
+
+  .wish-list {
+    display: grid;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  :global(html.no-js) .wish-list {
+    display: block;
+  }
+
+  :global(html.no-js) .wish + .wish {
+    margin-top: 1.25rem;
+  }
+
+  :global(html.no-js) .wish-waiting,
+  :global(html.no-js) .wish-done {
+    display: none;
+  }
+
+  :global(html.js) .wish {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .wish-waiting {
+    align-self: center;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.25rem;
+    color: var(--color-linen);
+  }
+
+  .wish-name {
+    font-family: var(--font-serif);
+    font-size: var(--text-h3);
+    font-weight: 500;
+    color: var(--color-gold);
+  }
+
+  .wish-text {
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.3rem, 1.15rem + 0.6vw, 1.6rem);
+    line-height: 1.4;
+    color: var(--color-warm);
+    max-width: 30ch;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 880px) {
+    .wish-text {
+      margin-inline: 0;
+    }
+  }
+
+  .wish-done {
+    margin-top: 1rem;
+    font-size: var(--text-small);
+    color: var(--color-gold);
+    text-align: center;
+  }
+
+  :global(html.js) .wish-done {
+    opacity: 0;
+  }
+
+  @media (min-width: 880px) {
+    .wish-card,
+    .wish-done {
+      text-align: left;
+    }
+  }
+
+  /* ---------------- photo in a church-window arch ---------------- */
+  .wish-photo {
+    justify-self: center;
+    width: min(80vw, 22rem);
+  }
+
+  @media (min-width: 880px) {
+    .wish-photo {
+      width: min(100%, 26rem);
+    }
+  }
+
+  .arch {
+    position: relative;
+    aspect-ratio: 4 / 5;
+  }
+
+  .arch-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50% 50% 4px 4px / 40% 40% 4px 4px;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.7);
+  }
+
+  .arch-inner {
+    position: absolute;
+    inset: 0;
+  }
+
+  .arch-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* warm evening tone and soft edges for the whole photo (face not edited) */
+  .arch-tone {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 68% at 54% 42%, transparent 42%, rgb(11 20 16 / 0.62) 100%),
+      linear-gradient(200deg, rgb(11 20 16 / 0.3) 0%, transparent 45%),
+      linear-gradient(180deg, rgb(255 170 100 / 0.12), rgb(74 18 29 / 0.16));
+    mix-blend-mode: multiply;
+  }
+
+  .arch-tone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgb(255 176 100 / 0.22), transparent 60%);
+    mix-blend-mode: soft-light;
+  }
+
+  /* thin gold line around the arch, like the church window behind her */
+  .arch-line {
+    position: absolute;
+    inset: -0.75rem -0.75rem 0.25rem;
+    border: 1px solid rgb(216 191 142 / 0.55);
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0 / 39% 39% 0 0;
+    pointer-events: none;
+  }
+</style>

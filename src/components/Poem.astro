@@ -1,0 +1,174 @@
+---
+import { gift } from '../content/gift';
+import TapCue from './TapCue.astro';
+const p = gift.poem;
+---
+
+<div class="poem" data-poem data-finale-item>
+  <div class="poem-mark" aria-hidden="true">
+    <span></span>
+    <svg viewBox="0 0 40 40"><path d="M20 2 Q21.6 18.4 38 20 Q21.6 21.6 20 38 Q18.4 21.6 2 20 Q18.4 18.4 20 2Z"></path></svg>
+    <span></span>
+  </div>
+
+  <!-- the water: soft waves that bend and blur the words -->
+  <svg class="poem-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="poem-water" x="-4%" y="-45%" width="108%" height="190%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.009 0.085" numOctaves="2" seed="7" result="noise"></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" result="wave"></feDisplacementMap>
+      <feGaussianBlur in="wave" stdDeviation="1.5"></feGaussianBlur>
+    </filter>
+  </svg>
+
+  <div class="poem-stage" data-poem-stage>
+    <p class="poem-text poem-water" lang="si" aria-hidden="true">
+      {p.lines.map((line, i) => <span class="poem-line" style={`--i:${i}`}>{line}</span>)}
+    </p>
+    <p class="poem-text poem-clear" lang="si" id="poem-text" tabindex="-1" data-poem-text>
+      {p.lines.map((line) => <span class="poem-line">{line}</span>)}
+    </p>
+    <button
+      class="poem-open"
+      type="button"
+      aria-label={p.label}
+      aria-controls="poem-text"
+      aria-expanded="false"
+      data-poem-open
+    ></button>
+  </div>
+
+  <span class="poem-cue"><TapCue dir="up" label={gift.tap} /></span>
+</div>
+
+<style>
+  .poem {
+    margin-top: clamp(3rem, 2.5rem + 2vw, 4rem);
+  }
+
+  .poem-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .poem-mark span {
+    width: 3rem;
+    height: 1px;
+    background: rgb(216 191 142 / 0.35);
+  }
+
+  .poem-mark svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    fill: var(--color-gold-deep);
+  }
+
+  .poem-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .poem-stage {
+    position: relative;
+    display: grid;
+    margin-top: 1.75rem;
+  }
+
+  /* both copies share one place, so the clear words appear exactly where the blurred ones were */
+  .poem-stage > .poem-text {
+    grid-area: 1 / 1;
+  }
+
+  .poem-text {
+    font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
+    line-height: 1.75;
+    color: var(--color-warm);
+    text-wrap: balance;
+  }
+
+  .poem-line {
+    display: block;
+  }
+
+  .poem-line + .poem-line {
+    margin-top: 0.6em;
+  }
+
+  .poem-water {
+    color: var(--color-gold-light);
+    pointer-events: none;
+  }
+
+  .poem-water .poem-line {
+    opacity: 0.78;
+    filter: url(#poem-water);
+    will-change: transform;
+    animation: drift 5.5s ease-in-out calc(var(--i) * -1.4s) infinite alternate;
+  }
+
+  @keyframes drift {
+    from {
+      transform: translateX(-4px) skewX(-3deg) scaleY(0.94);
+    }
+    to {
+      transform: translateX(4px) skewX(3deg) scaleY(1.05);
+    }
+  }
+
+  :global(html.js) .poem-clear .poem-line {
+    opacity: 0;
+  }
+
+  .poem-clear:focus {
+    outline: none;
+  }
+
+  /* the whole poem is one big tap target */
+  .poem-open {
+    position: absolute;
+    inset: -0.75rem;
+    border-radius: 1rem;
+    cursor: pointer;
+  }
+
+  .poem-open:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  .poem.is-open .poem-open {
+    display: none;
+  }
+
+  .poem-cue {
+    display: block;
+    width: max-content;
+    margin: 1.35rem auto 0;
+    transition: opacity 0.35s ease-out;
+  }
+
+  .poem.is-open .poem-cue {
+    opacity: 0;
+  }
+
+  /* ripples from her touch (added by the script) */
+  :global(.poem-ripple) {
+    position: absolute;
+    width: 15rem;
+    aspect-ratio: 1;
+    margin: -7.5rem 0 0 -7.5rem;
+    border-radius: 50%;
+    border: 1.5px solid rgb(236 220 182 / 0.75);
+    box-shadow: 0 0 18px rgb(255 194 122 / 0.25);
+    pointer-events: none;
+  }
+
+  :global(html.no-js) .poem-water,
+  :global(html.no-js) .poem-open,
+  :global(html.no-js) .poem-cue {
+    display: none;
+  }
+</style>
