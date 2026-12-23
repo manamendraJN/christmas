@@ -43,9 +43,35 @@ function makeSprite(size: number, soft: boolean) {
   return c;
 }
 
+/** A soft camera-lens light: brighter rim, gentle centre, like real out-of-focus bulbs. */
+function makeBokeh(size: number, [r, g, b]: number[]) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d')!;
+  const grad = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, `rgba(${r},${g},${b},0.85)`);
+  grad.addColorStop(0.62, `rgba(${r},${g},${b},0.8)`);
+  grad.addColorStop(0.8, `rgba(${r},${g},${b},0.55)`);
+  grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  x.fillStyle = grad;
+  x.fillRect(0, 0, size, size);
+  return c;
+}
+
+type Glow = { x: number; y: number; r: number; vx: number; vy: number; alpha: number; phase: number; sprite: number };
+
+const BOKEH_COLORS = [
+  [255, 190, 105], // candle
+  [255, 216, 150], // champagne
+  [255, 166, 92], // amber
+  [235, 128, 118], // soft rose, from the burgundy
+];
+
 export class Snow {
   private ctx: CanvasRenderingContext2D;
   private flakes: Flake[] = [];
+  private glows: Glow[] = [];
+  private bokeh = BOKEH_COLORS.map((c) => makeBokeh(128, c));
   private sprites: HTMLCanvasElement[];
   private w = 0;
   private h = 0;
@@ -95,6 +121,19 @@ export class Snow {
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // a few big soft lights, far behind the snow
+    const glowCount = Math.round(Math.min(8, Math.max(4, (this.w * this.h) / 150000)));
+    this.glows = Array.from({ length: glowCount }, () => ({
+      x: Math.random() * this.w,
+      y: Math.random() * this.h,
+      r: between(16, 46) * (this.w < 600 ? 0.8 : 1),
+      vx: between(-3, 3),
+      vy: between(-7, -2),
+      alpha: between(0.1, 0.2),
+      phase: Math.random() * Math.PI * 2,
+      sprite: Math.floor(Math.random() * BOKEH_COLORS.length),
+    }));
 
     const count = Math.round(Math.min(200, Math.max(50, (this.w * this.h) / 9000)));
     this.flakes = [];
@@ -160,6 +199,28 @@ export class Snow {
     this.mouseX += (this.mouseTarget - this.mouseX) * Math.min(1, dt * 2.5);
 
     ctx.clearRect(0, 0, w, h);
+
+    // the lights stay hidden over her photo at the top, and fade in as she scrolls
+    const glowFade = Math.min(1, Math.max(0, (scroll - h * 0.35) / (h * 0.65)));
+    if (glowFade > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const g of this.glows) {
+        if (dt > 0) {
+          g.x += g.vx * dt;
+          g.y += g.vy * dt - scrollDelta * 0.06;
+          if (g.y < -g.r * 2) { g.y = h + g.r * 2; g.x = Math.random() * w; }
+          else if (g.y > h + g.r * 2) { g.y = -g.r * 2; g.x = Math.random() * w; }
+          if (g.x < -g.r * 2) g.x = w + g.r * 2;
+          else if (g.x > w + g.r * 2) g.x = -g.r * 2;
+        }
+        const breathe = 0.75 + 0.25 * Math.sin(this.time * 0.35 + g.phase);
+        ctx.globalAlpha = g.alpha * breathe * glowFade;
+        const d = g.r * 2;
+        ctx.drawImage(this.bokeh[g.sprite], g.x + this.mouseX * 8 - g.r, g.y - g.r, d, d);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
     for (const f of this.flakes) {
       if (dt > 0) {
         f.y += f.speed * dt - scrollDelta * (0.12 + f.depth * 0.45);

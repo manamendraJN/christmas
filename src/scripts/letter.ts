@@ -14,6 +14,7 @@ export function setupLetter({ reduced, scrollTo, onLayoutChange }: Options) {
   const seal = root.querySelector<HTMLButtonElement>('[data-seal]')!;
   const envelope = root.querySelector<HTMLElement>('[data-envelope]')!;
   const flap = root.querySelector<HTMLElement>('[data-env-flap]')!;
+  const flapShadow = root.querySelector<HTMLElement>('[data-env-flap-shadow]');
   const peek = root.querySelector<HTMLElement>('[data-env-peek]')!;
   const paper = root.querySelector<HTMLElement>('[data-paper]')!;
   const hint = root.querySelector<HTMLElement>('[data-letter-hint]')!;
@@ -56,6 +57,7 @@ export function setupLetter({ reduced, scrollTo, onLayoutChange }: Options) {
       .to(seal, { y: -26, rotation: -14, scale: 0.85, autoAlpha: 0, duration: 0.5, ease: 'power2.in' })
       .to(hint, { autoAlpha: 0, duration: 0.4 }, '<')
       .to(flap, { rotationX: 180, duration: 0.8, ease: 'power2.inOut' }, '-=0.15')
+      .to(flapShadow, { opacity: 0, duration: 0.35, ease: 'power1.out' }, '<')
       .set(flap, { zIndex: 0 }, '-=0.4')
       .to(peek, { yPercent: -46, duration: 0.75, ease: 'power3.out' }, '-=0.25')
       .to(envelope, { y: 40, autoAlpha: 0, duration: 0.55, ease: 'power2.in' }, '+=0.1')
