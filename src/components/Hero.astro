@@ -86,6 +86,7 @@ const tallSizes = 'max(100vw, 67vh)';
     overflow: hidden;
     container-type: size;
     background: var(--color-night);
+    will-change: transform;
   }
 
   .hero-frame-wrap {
@@ -104,6 +105,7 @@ const tallSizes = 'max(100vw, 67vh)';
     left: calc((100cqw - var(--fw)) * var(--px));
     top: calc((100cqh - var(--fw) / var(--ar)) * var(--py));
     transform-origin: calc(var(--px) * 100%) 32%;
+    will-change: transform;
   }
 
   @media (min-aspect-ratio: 1/1) {
@@ -124,7 +126,6 @@ const tallSizes = 'max(100vw, 67vh)';
   .hero-lights {
     position: absolute;
     inset: 0;
-    mix-blend-mode: screen;
     pointer-events: none;
   }
 
@@ -137,12 +138,13 @@ const tallSizes = 'max(100vw, 67vh)';
     height: 100%;
   }
 
-  /* ---- light and shade ---- */
+  /* ---- light and shade ----
+     No blend modes here: on phones each one re-mixes a full-screen area on every frame.
+     Plain see-through colours, tuned to look the same. */
   .hero-tone {
     position: absolute;
     inset: 0;
-    background: linear-gradient(160deg, rgb(255 178 104 / 0.16), rgb(74 18 29 / 0.12));
-    mix-blend-mode: soft-light;
+    background: linear-gradient(160deg, rgb(255 186 120 / 0.07), rgb(74 18 29 / 0.07));
   }
 
   .hero-shade {
@@ -181,7 +183,6 @@ const tallSizes = 'max(100vw, 67vh)';
       rgb(255 150 70 / 0.06) 42%,
       transparent 62%
     );
-    mix-blend-mode: screen;
     opacity: 0;
     pointer-events: none;
   }
