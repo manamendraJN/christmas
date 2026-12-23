@@ -33,6 +33,15 @@ function scrollTo(target: HTMLElement) {
   else target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 }
 
+/** If something sits below the bottom of the screen, glide down just enough to show it. */
+function bringIntoView(el: HTMLElement, margin = 28) {
+  const over = el.getBoundingClientRect().bottom - (window.innerHeight - margin);
+  if (over <= 0) return;
+  const y = window.scrollY + over;
+  if (lenis) lenis.scrollTo(y, { duration: 1.1 });
+  else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+}
+
 document.querySelectorAll<HTMLAnchorElement>('[data-scroll-link]').forEach((a) => {
   a.addEventListener('click', (e) => {
     const target = document.querySelector<HTMLElement>(a.getAttribute('href')!);
@@ -52,7 +61,7 @@ const hero = setupHero(reduced);
 // recalculate scroll positions just after the screen has updated, not before
 const refresh = () => requestAnimationFrame(() => setTimeout(() => ScrollTrigger.refresh(), 60));
 setupLetter({ reduced, scrollTo, onLayoutChange: refresh });
-setupWishes(reduced);
+setupWishes(reduced, bringIntoView);
 setupPoem(reduced);
 const finale = setupFinale({ reduced, scrollTo });
 
@@ -131,6 +140,7 @@ motionBtn.addEventListener('click', () => {
   if (motionPaused) snow.pause();
   else if (!reduced) snow.start();
   finale.setPaused(motionPaused);
+  hero.setPaused(motionPaused);
 });
 
 /* ---------------- the gift screen ---------------- */
