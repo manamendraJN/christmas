@@ -282,49 +282,128 @@ const ornaments = w.items.map((item, i) => ({
     background: linear-gradient(#8d7a59, #c2a777);
   }
 
+  /* ---- metal cap: fluted gold crown with a small wire loop ---- */
   .orn-cap {
-    width: calc(var(--ball) * 0.24);
-    height: calc(var(--ball) * 0.15);
-    margin-bottom: -2px;
-    border-radius: 2px 2px 1px 1px;
-    background: linear-gradient(90deg, #8f7442, #ecdcb6 45%, #a88b57);
     position: relative;
     z-index: 1;
+    width: calc(var(--ball) * 0.27);
+    height: calc(var(--ball) * 0.17);
+    margin-bottom: calc(var(--ball) * -0.035);
+    border-radius: 3px 3px 40% 40% / 3px 3px 30% 30%;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 26%, rgb(255 246 220 / 0.55) 42%, transparent 58%, rgb(0 0 0 / 0.5)),
+      repeating-linear-gradient(90deg, #7a5f33 0 1.5px, #e3cc98 1.5px 3px, #b0904f 3px 4.5px),
+      #b0904f;
+    box-shadow:
+      0 2px 2px rgb(0 0 0 / 0.45),
+      inset 0 1px 0 rgb(255 245 215 / 0.5);
   }
 
+  .orn-cap::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 92%;
+    width: 46%;
+    height: calc(var(--ball) * 0.12);
+    translate: -50% 0;
+    border: 1.5px solid #c9ab72;
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+    box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.3);
+  }
+
+  /* ---- the glass ---- */
   .orn-ball {
+    --hi: #d77d8d;
+    --mid: #7a1f30;
+    --deep: #2a0610;
+    --rim: #ff9e8e;
     position: relative;
     width: var(--ball);
     aspect-ratio: 1;
     border-radius: 50%;
+    background:
+      radial-gradient(ellipse 62% 42% at 56% 86%, color-mix(in srgb, var(--rim) 42%, transparent), transparent 70%),
+      radial-gradient(circle at 36% 30%, var(--hi) 0%, var(--mid) 40%, var(--deep) 86%, color-mix(in srgb, var(--deep) 70%, black) 100%);
     box-shadow:
-      inset -6px -8px 16px rgb(0 0 0 / 0.35),
-      0 10px 24px -8px rgb(0 0 0 / 0.6);
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      inset -0.45em -0.55em 1.1em rgb(0 0 0 / 0.38),
+      inset 0.2em 0.25em 0.6em rgb(255 255 255 / 0.07),
+      0 0.15rem 0.3rem rgb(0 0 0 / 0.35),
+      0 1rem 1.6rem -0.7rem rgb(0 0 0 / 0.75);
     transition: box-shadow 0.6s var(--ease-out-quart);
   }
 
   .tone-burgundy {
-    background: radial-gradient(circle at 34% 30%, #b04a5c 0%, #6b1d2a 48%, #330a12 100%);
+    --hi: #d77d8d;
+    --mid: #7a1f30;
+    --deep: #2a0610;
+    --rim: #ff9e8e;
   }
   .tone-gold {
-    background: radial-gradient(circle at 34% 30%, #fbefd2 0%, #d8bf8e 42%, #7e6436 100%);
+    --hi: #fff6dd;
+    --mid: #cfae6d;
+    --deep: #5e4620;
+    --rim: #ffe2a2;
   }
   .tone-pine {
-    background: radial-gradient(circle at 34% 30%, #6d9c7b 0%, #2c4a36 48%, #0e1d15 100%);
+    --hi: #94c7a4;
+    --mid: #2d5c40;
+    --deep: #07160e;
+    --rim: #a6e6bb;
   }
   .tone-pearl {
-    background: radial-gradient(circle at 34% 30%, #ffffff 0%, #ebe3d5 44%, #9d9383 100%);
+    --hi: #ffffff;
+    --mid: #e6ddcd;
+    --deep: #8c8272;
+    --rim: #fff3dc;
   }
 
+  /* thin bright edge where light comes round the back, and a tiny candle reflection */
+  .orn-ball::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 80% 46%, rgb(255 205 140 / 0.55) 0 1.6%, rgb(255 180 100 / 0.18) 3.5%, transparent 6%);
+    box-shadow: inset -0.12em -0.18em 0.16em -0.04em color-mix(in srgb, var(--rim) 70%, transparent);
+    pointer-events: none;
+  }
+
+  /* sharp highlight: the brightest point on the glass */
+  .orn-ball::after {
+    content: '';
+    position: absolute;
+    left: 29%;
+    top: 21%;
+    width: 9%;
+    height: 7%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fff, rgb(255 255 255 / 0.6) 55%, transparent);
+    rotate: -30deg;
+    pointer-events: none;
+  }
+
+  /* a window reflected in the curved glass */
   .orn-shine {
     position: absolute;
-    left: 20%;
-    top: 14%;
-    width: 30%;
-    height: 22%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(255 255 255 / 0.75), transparent);
-    filter: blur(1px);
+    left: 17%;
+    top: 12%;
+    width: 34%;
+    height: 27%;
+    border-radius: 55% 45% 40% 50% / 60% 55% 45% 40%;
+    background:
+      linear-gradient(90deg, transparent 56%, rgb(0 0 0 / 0.12) 56% 60%, transparent 60%),
+      linear-gradient(155deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.2) 55%, transparent 88%);
+    rotate: -18deg;
+    filter: blur(0.5px);
+    opacity: 0.85;
+  }
+
+  .tone-pearl .orn-shine,
+  .tone-gold .orn-shine {
+    opacity: 0.6;
   }
 
   /* the light inside the glass, switched on when opened */
@@ -332,7 +411,7 @@ const ornaments = w.items.map((item, i) => ({
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 55%, rgb(255 236 200 / 0.95) 0%, rgb(255 194 122 / 0.55) 30%, transparent 70%);
+    background: radial-gradient(circle at 50% 58%, rgb(255 238 205 / 0.95) 0%, rgb(255 194 122 / 0.55) 28%, transparent 68%);
     opacity: 0;
     mix-blend-mode: screen;
     transition: opacity 0.9s var(--ease-out-quart);
@@ -344,9 +423,12 @@ const ornaments = w.items.map((item, i) => ({
 
   .orn.is-lit .orn-ball {
     box-shadow:
-      inset -6px -8px 16px rgb(0 0 0 / 0.25),
-      0 0 34px 6px rgb(255 194 122 / 0.4),
-      0 10px 24px -8px rgb(0 0 0 / 0.6);
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      inset -0.45em -0.55em 1.1em rgb(0 0 0 / 0.26),
+      inset 0.2em 0.25em 0.6em rgb(255 255 255 / 0.07),
+      0 0 2.2rem 0.4rem color-mix(in srgb, var(--rim) 35%, rgb(255 194 122 / 0.35)),
+      0 0.15rem 0.3rem rgb(0 0 0 / 0.35),
+      0 1rem 1.6rem -0.7rem rgb(0 0 0 / 0.75);
   }
 
   /* under each ball: an arrow until it is opened, then the wish's name */
