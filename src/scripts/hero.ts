@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { HeroLights } from './hero-lights';
 
 const q = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 
@@ -21,7 +22,7 @@ export function setupHero(reduced: boolean) {
   const lines = hero.querySelectorAll<HTMLElement>('[data-hero-line]');
   const fades = hero.querySelectorAll<HTMLElement>('[data-hero-fade]');
   const name = q('.hero-name', hero);
-  const lights = Array.from(hero.querySelectorAll<HTMLElement>('.hero-light'));
+  const lights = new HeroLights(q<HTMLCanvasElement>('[data-hero-lights]', hero), reduced);
 
   // waiting state, behind the gift screen
   gsap.set(frame, { autoAlpha: 0 });
@@ -35,7 +36,7 @@ export function setupHero(reduced: boolean) {
     if (reduced) {
       tl.to(veil, { opacity: 0, duration: 0.8 }, 0)
         .to(frame, { autoAlpha: 1, duration: 0.8 }, 0)
-        .add(() => hero.classList.add('lights-on'), 0.2)
+        .add(() => lights.switchOn(), 0.2)
         .to(lines, { yPercent: 0, duration: 0.01 }, 0)
         .from(lines, { opacity: 0, duration: 0.6 }, 0.3)
         .to(fades, { autoAlpha: 1, duration: 0.6 }, 0.5);
@@ -46,14 +47,6 @@ export function setupHero(reduced: boolean) {
     const rect = frame.getBoundingClientRect();
     const ox = parseFloat(getComputedStyle(glow).left) || rect.width * 0.62;
     const oy = parseFloat(getComputedStyle(glow).top) || rect.height * 0.27;
-    const order = lights
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        const d = Math.hypot(r.left - ox, r.top - oy);
-        return { el, d };
-      })
-      .sort((a, b) => a.d - b.d);
-    const maxD = order[order.length - 1]?.d || 1;
 
     tl.fromTo(glow, { opacity: 0, scale: 0.22 }, { opacity: 0.95, scale: 1.05, duration: 2.6 }, 0)
       .to(glow, { opacity: 0.38, duration: 2.4, ease: 'sine.inOut' }, 2.6)
@@ -62,12 +55,10 @@ export function setupHero(reduced: boolean) {
       .fromTo(frame, { autoAlpha: 0 }, { autoAlpha: 1, duration: 2.6 }, 0.35)
       .fromTo(frame, { scale: 1 }, { scale: 1.075, duration: 12, ease: 'sine.out' }, 0.35);
 
-    // the lights switch on one by one, outward from the glow. CSS transitions do the work,
-    // so slower phones stay smooth.
-    order.forEach(({ el, d }) => {
-      el.style.setProperty('--on', `${((d / maxD) * 1.5 + Math.random() * 0.2).toFixed(2)}s`);
-    });
-    tl.add(() => hero.classList.add('lights-on'), 1.15);
+    // the lights switch on one by one, outward from the glow
+    // (the glow is placed in the media box, the lights in the photo frame inside it)
+    const origin = { x: ox - frame.offsetLeft, y: oy - frame.offsetTop };
+    tl.add(() => lights.switchOn(origin), 1.15);
 
     tl.to(lines, { yPercent: 0, duration: 1.25, ease: 'expo.out', stagger: 0.2 }, 1.7)
       .fromTo(name, { backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0', duration: 2.4, ease: 'sine.inOut' }, 2.3)
@@ -100,5 +91,5 @@ export function setupHero(reduced: boolean) {
     ScrollTrigger.refresh();
   }
 
-  return { intro, enableScrollDepth };
+  return { intro, enableScrollDepth, setPaused: (paused: boolean) => lights.setPaused(paused) };
 }

@@ -21,17 +21,6 @@ const WIDE_MEDIA = '(min-aspect-ratio: 1/1)';
 const wideSizes = 'max(100vw, 160vh)';
 const tallSizes = 'max(100vw, 67vh)';
 
-// A fixed pseudo-random sequence so every build looks the same.
-let seed = 7;
-const rand = () => {
-  seed = (seed * 16807) % 2147483647;
-  return (seed - 1) / 2147483646;
-};
-const lights = lightData.lights.map((l) => ({
-  ...l,
-  dur: (2.4 + rand() * 2.8).toFixed(2),
-  delay: (-rand() * 5).toFixed(2),
-}));
 ---
 
 <section class="hero" id="top" aria-labelledby="hero-title" data-hero>
@@ -54,14 +43,7 @@ const lights = lightData.lights.map((l) => ({
           />
         </picture>
         <div class="hero-lights" aria-hidden="true">
-          {
-            lights.map((l) => (
-              <i
-                class:list={['hero-light', { 'not-wide': l.wy === undefined }]}
-                style={`--x:${l.x};--yt:${l.y};--yw:${l.wy ?? 0};--s:${l.s};--dur:${l.dur}s;--delay:${l.delay}s`}
-              />
-            ))
-          }
+          <canvas class="hero-lights-canvas" data-hero-lights></canvas>
         </div>
       </div>
     </div>
@@ -146,58 +128,13 @@ const lights = lightData.lights.map((l) => ({
     pointer-events: none;
   }
 
-  .hero-light {
-    position: absolute;
-    left: calc(var(--x) * 100%);
-    top: calc(var(--yt) * 100%);
-    width: calc(var(--s) * 2.3%);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    transition: opacity 0.7s ease-out var(--on, 0s);
-  }
-
-  /* with JavaScript the lights wait in the dark, then come alive */
-  :global(html.js) .hero:not(:global(.lights-on)) .hero-light {
-    opacity: 0;
-  }
-
-  @media (min-aspect-ratio: 1/1) {
-    .hero-light {
-      top: calc(var(--yw) * 100%);
-    }
-    .hero-light.not-wide {
-      display: none;
-    }
-  }
-
-  .hero-light::before {
-    content: '';
+  /* the lights are drawn on one canvas by scripts/hero-lights.ts */
+  .hero-lights-canvas {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgb(255 248 232 / 1) 0%,
-      rgb(255 218 158 / 0.9) 11%,
-      rgb(255 176 96 / 0.42) 28%,
-      rgb(255 140 60 / 0.12) 52%,
-      transparent 70%
-    );
-    animation: twinkle var(--dur) ease-in-out var(--delay) infinite alternate;
-  }
-
-  @keyframes twinkle {
-    0% {
-      opacity: 0.2;
-      transform: scale(0.7);
-    }
-    60% {
-      opacity: 0.85;
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1.12);
-    }
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   /* ---- light and shade ---- */

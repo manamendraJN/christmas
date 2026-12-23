@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 
 /** Four glass ornaments: each tap swings one, lights it from inside, and shows its wish. */
-export function setupWishes(reduced: boolean) {
+export function setupWishes(reduced: boolean, bringIntoView: (el: HTMLElement) => void) {
   const root = document.querySelector<HTMLElement>('[data-wishes]');
   if (!root) return;
   const ornaments = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-orn]'));
@@ -9,6 +9,7 @@ export function setupWishes(reduced: boolean) {
     Array.from(root.querySelectorAll<HTMLElement>('[data-wish]')).map((el) => [el.dataset.wish!, el]),
   );
   const waiting = root.querySelector<HTMLElement>('[data-wish-waiting]')!;
+  const card = root.querySelector<HTMLElement>('[data-wish-card]')!;
   const done = root.querySelector<HTMLElement>('[data-wish-done]')!;
   const opened = new Set<string>();
   let current: HTMLElement | null = null;
@@ -51,6 +52,9 @@ export function setupWishes(reduced: boolean) {
           gsap.to(done, { opacity: 1, duration: 0.9, delay: 0.9, ease: 'power2.out' });
         }
       }
+      // make sure she can see the wish: glide down if it is below the screen
+      const allOpen = opened.size === ornaments.length;
+      window.setTimeout(() => bringIntoView(allOpen ? done : card), 150);
     });
   });
 }
