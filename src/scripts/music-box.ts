@@ -3,7 +3,8 @@
  * synthesised in the browser. No audio file to download.
  *
  * Browsers only allow sound after a tap, so start() must be called
- * inside the "Open your gift" click handler.
+ * inside the "Open your gift" click handler. prepare() records the song
+ * in the background beforehand (see MusicBox).
  */
 
 // Melody in C major, 6/8 time. [MIDI note, length in eighth notes]
@@ -56,32 +57,50 @@ function buildScore(): { events: NoteEvent[]; length: number } {
 
 const freq = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
+const TAIL = 4.5; // seconds of ringing and echo after the last note, folded back to the start
+
+type AnyContext = BaseAudioContext;
+
+/**
+ * The song is recorded once, in the background, before the tap: the notes and the
+ * hall echo are rendered into one looping sound. Playing a finished recording costs
+ * almost nothing, so a busy page can never make the music stutter or cut out.
+ */
 export class MusicBox {
   private ctx?: AudioContext;
   private master?: GainNode;
-  private bus?: BiquadFilterNode;
-  private loopStart = 0;
-  private index = 0;
+  private ready?: Promise<AudioBuffer | null>;
   private score = buildScore();
   private muted = false;
   private hiddenPause = false;
+  private started = false;
 
   get isMuted() {
     return this.muted;
   }
 
-  private started = false;
+  /**
+   * Starts recording the song in the background. Call it early: the recording takes
+   * a few seconds (on the audio thread, not the page), and should be ready by the tap.
+   */
+  record() {
+    this.ready ??= this.render().catch(() => null);
+  }
 
   /**
    * Builds the (silent, suspended) sound engine ahead of time, when the page is idle.
    * Creating it can take 200 ms+ on some computers, so it must not happen during the tap.
    */
   prepare() {
+    this.record();
     if (this.ctx) return;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC({ latencyHint: 'playback' });
-    this.build(this.ctx);
+    const ctx = (this.ctx = new AC({ latencyHint: 'playback' }));
+    const master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+    this.master = master;
   }
 
   /** Call from a tap/click. Safe to call more than once. */
@@ -98,9 +117,14 @@ export class MusicBox {
     master.gain.setValueAtTime(0, now);
     master.gain.linearRampToValueAtTime(this.muted ? 0 : VOLUME, now + 4);
 
-    this.loopStart = now + 0.35;
-    this.index = 0;
-    window.setInterval(this.schedule, 60);
+    void this.ready?.then((song) => {
+      if (!song) return;
+      const player = ctx.createBufferSource();
+      player.buffer = song;
+      player.loop = true;
+      player.connect(master);
+      player.start(ctx.currentTime + 0.05);
+    });
 
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
@@ -112,29 +136,6 @@ export class MusicBox {
         if (!this.muted) void this.ctx.resume();
       }
     });
-  }
-
-  private build(ctx: AudioContext) {
-    const master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
-    this.master = master;
-
-    const bus = ctx.createBiquadFilter();
-    bus.type = 'lowpass';
-    bus.frequency.value = 6200;
-    bus.Q.value = 0.4;
-    this.bus = bus;
-
-    const dry = ctx.createGain();
-    dry.gain.value = 0.78;
-    bus.connect(dry).connect(master);
-
-    const reverb = ctx.createConvolver();
-    reverb.buffer = this.impulse(ctx, 3.2);
-    const wet = ctx.createGain();
-    wet.gain.value = 0.5;
-    bus.connect(reverb).connect(wet).connect(master);
   }
 
   setMuted(muted: boolean) {
@@ -156,40 +157,68 @@ export class MusicBox {
     }
   }
 
-  private schedule = () => {
-    const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
-    const horizon = ctx.currentTime + 0.35;
+  /** Renders one full loop of the song, with its echo, into a recording. */
+  private async render(): Promise<AudioBuffer> {
+    const OAC =
+      window.OfflineAudioContext ||
+      (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
     const { events, length } = this.score;
-    // never pile up notes after a long pause
-    if (this.loopStart + (events[this.index]?.at ?? length) < ctx.currentTime - 0.5) {
-      this.loopStart = ctx.currentTime + 0.1;
-      this.index = 0;
+    // 24 kHz is plenty for a music box behind a 6.2 kHz soft filter: quicker to record, small to keep
+    let off: OfflineAudioContext;
+    try {
+      off = new OAC(2, Math.ceil((length + TAIL) * 24000), 24000);
+    } catch {
+      off = new OAC(2, Math.ceil((length + TAIL) * 44100), 44100);
     }
-    while (true) {
-      if (this.index >= events.length) {
-        this.loopStart += length;
-        this.index = 0;
-      }
-      const e = events[this.index];
-      const when = this.loopStart + e.at;
-      if (when > horizon) break;
+
+    const bus = this.hall(off);
+    for (const e of events) {
       const human = (Math.random() - 0.5) * 0.016;
-      this.note(when + human, e.midi, e.vel * (0.92 + Math.random() * 0.16));
-      this.index++;
+      this.note(off, bus, 0.02 + e.at + human, e.midi, e.vel * (0.92 + Math.random() * 0.16));
     }
-  };
+    const rendered = await off.startRendering();
+
+    // fold the ringing after the loop's end back onto its start, so the loop has no seam
+    const rate = rendered.sampleRate;
+    const loopLength = Math.round(length * rate);
+    const song = off.createBuffer(2, loopLength, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const from = rendered.getChannelData(ch);
+      const to = song.getChannelData(ch);
+      to.set(from.subarray(0, loopLength));
+      for (let i = loopLength; i < from.length; i++) to[i - loopLength] += from[i];
+    }
+    return song;
+  }
+
+  /** Soft filter plus a small warm hall; returns the input to send notes into. */
+  private hall(ctx: AnyContext) {
+    const bus = ctx.createBiquadFilter();
+    bus.type = 'lowpass';
+    bus.frequency.value = 6200;
+    bus.Q.value = 0.4;
+
+    const dry = ctx.createGain();
+    dry.gain.value = 0.78;
+    bus.connect(dry).connect(ctx.destination);
+
+    const reverb = ctx.createConvolver();
+    reverb.buffer = this.impulse(ctx, 3.2);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.5;
+    bus.connect(reverb).connect(wet).connect(ctx.destination);
+    return bus;
+  }
 
   /** One plucked music-box tine: a warm fundamental, a soft octave and a tiny metallic "tink". */
-  private note(when: number, midi: number, vel: number) {
-    const ctx = this.ctx!;
+  private note(ctx: AnyContext, bus: AudioNode, when: number, midi: number, vel: number) {
     const f = freq(midi);
     const decay = Math.max(1.3, Math.min(3.6, 3.8 - (midi - 60) * 0.07));
     const out = ctx.createGain();
     out.gain.value = 1;
     const pan = ctx.createStereoPanner();
     pan.pan.value = Math.max(-0.6, Math.min(0.6, (midi - 74) / 26));
-    out.connect(pan).connect(this.bus!);
+    out.connect(pan).connect(bus);
 
     const partial = (ratio: number, gain: number, dur: number, detune = 0) => {
       const osc = ctx.createOscillator();
@@ -212,7 +241,7 @@ export class MusicBox {
   }
 
   /** A small, warm hall made from noise that fades away (about -60 dB at the end). */
-  private impulse(ctx: AudioContext, seconds: number) {
+  private impulse(ctx: AnyContext, seconds: number) {
     const rate = ctx.sampleRate;
     const length = Math.floor(rate * seconds);
     const buffer = ctx.createBuffer(2, length, rate);

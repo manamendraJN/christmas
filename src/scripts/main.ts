@@ -114,6 +114,8 @@ function setupReveals() {
 
 /* ---------------- controls ---------------- */
 const music = new MusicBox();
+// record the song in the background straight away, so it is ready when she taps "Open"
+window.setTimeout(() => music.record(), 300);
 // get the (silent) music engine ready while she reads the gift screen
 const whenIdle = (cb: () => void) => {
   // Safari has no requestIdleCallback

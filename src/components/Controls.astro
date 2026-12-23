@@ -62,9 +62,8 @@ const c = gift.controls;
     height: 44px;
     border-radius: 50%;
     border: 1px solid rgb(216 191 142 / 0.35);
-    background: rgb(11 20 16 / 0.62);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    /* solid, not a backdrop blur: a blur behind fixed buttons is redone on every scrolled frame */
+    background: rgb(11 20 16 / 0.8);
     color: var(--color-gold);
     transition:
       border-color 0.25s var(--ease-out-quart),
