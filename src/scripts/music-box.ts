@@ -58,19 +58,42 @@ function buildScore(): { events: NoteEvent[]; length: number } {
 const freq = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 const TAIL = 4.5; // seconds of ringing and echo after the last note, folded back to the start
+const OPENING = 14; // seconds: a short first recording, ready almost at once, so the music starts on the tap
+const FADE_IN = 1.5; // seconds
 
 type AnyContext = BaseAudioContext;
+type Played = { at: number; player: AudioBufferSourceNode };
+
+/** A fixed pseudo-random sequence: both recordings must come out exactly the same. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
 
 /**
- * The song is recorded once, in the background, before the tap: the notes and the
- * hall echo are rendered into one looping sound. Playing a finished recording costs
- * almost nothing, so a busy page can never make the music stutter or cut out.
+ * The song is recorded in the background before the tap: the notes and the hall echo
+ * are rendered into one looping sound. Playing a finished recording costs almost
+ * nothing, so a busy page can never make the music stutter or cut out.
+ *
+ * The full song takes a few seconds to record (longer on phones), so the first
+ * 14 seconds are recorded separately as well, which is ready almost at once. The music
+ * starts with that, then moves over to the full song at the same point in the music.
+ * Both recordings are made from identical notes, so the switch cannot be heard.
  */
 export class MusicBox {
   private ctx?: AudioContext;
   private master?: GainNode;
-  private ready?: Promise<AudioBuffer | null>;
+  private opening?: Promise<AudioBuffer | null>;
+  private song?: Promise<AudioBuffer | null>;
+  private songReady: AudioBuffer | null = null;
   private score = buildScore();
+  // the small human timing and touch of each note, the same in both recordings
+  private touch = (() => {
+    const rand = seeded(11);
+    return this.score.events.map(() => ({ shift: (rand() - 0.5) * 0.016, vel: 0.92 + rand() * 0.16 }));
+  })();
   private muted = false;
   private hiddenPause = false;
   private started = false;
@@ -84,7 +107,11 @@ export class MusicBox {
    * a few seconds (on the audio thread, not the page), and should be ready by the tap.
    */
   record() {
-    this.ready ??= this.render().catch(() => null);
+    if (this.song) return;
+    this.opening = this.render(OPENING).catch(() => null);
+    this.song = this.render(this.score.length + TAIL)
+      .then((b) => (this.songReady = this.fold(b)))
+      .catch(() => null);
   }
 
   /**
@@ -112,20 +139,56 @@ export class MusicBox {
     void ctx.resume();
 
     const master = this.master!;
-    const now = ctx.currentTime;
-    master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(0, now);
-    master.gain.linearRampToValueAtTime(this.muted ? 0 : VOLUME, now + 4);
-
-    void this.ready?.then((song) => {
-      if (!song) return;
+    const play = (buffer: AudioBuffer, loop: boolean, at: number, offset = 0): Played => {
       const player = ctx.createBufferSource();
-      player.buffer = song;
-      player.loop = true;
+      player.buffer = buffer;
+      player.loop = loop;
       player.connect(master);
-      player.start(ctx.currentTime + 0.05);
+      player.start(at, offset);
+      return { at: at - offset, player };
+    };
+    const fadeIn = (at: number) => {
+      master.gain.cancelScheduledValues(at);
+      master.gain.setValueAtTime(0, at);
+      master.gain.linearRampToValueAtTime(this.muted ? 0 : VOLUME, at + FADE_IN);
+    };
+
+    // the full song is already recorded: just play it
+    if (this.songReady) {
+      const at = ctx.currentTime + 0.05;
+      play(this.songReady, true, at);
+      fadeIn(at);
+      return this.watchVisibility();
+    }
+
+    // otherwise begin with the opening the moment it is ready, then move to the full song
+    let first: Played | null = null;
+    void this.opening?.then((opening) => {
+      if (!opening || this.songReady) return;
+      const at = ctx.currentTime + 0.05;
+      first = play(opening, false, at);
+      fadeIn(at);
+    });
+    void this.song?.then((song) => {
+      if (!song) return;
+      const now = ctx.currentTime + 0.1;
+      if (!first) {
+        play(song, true, now);
+        fadeIn(now);
+        return;
+      }
+      // the start of the full song also carries the echo of its end (for the loop),
+      // so it only matches the opening after TAIL seconds
+      const at = Math.max(now, first.at + TAIL);
+      const offset = Math.min(at - first.at, OPENING);
+      if (offset < OPENING) first.player.stop(at);
+      play(song, true, offset < OPENING ? at : now, offset);
     });
 
+    this.watchVisibility();
+  }
+
+  private watchVisibility() {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       if (document.visibilityState === 'hidden') {
@@ -157,31 +220,32 @@ export class MusicBox {
     }
   }
 
-  /** Renders one full loop of the song, with its echo, into a recording. */
-  private async render(): Promise<AudioBuffer> {
+  /** Records the first `seconds` of the song, with its echo. */
+  private async render(seconds: number): Promise<AudioBuffer> {
     const OAC =
       window.OfflineAudioContext ||
       (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
-    const { events, length } = this.score;
     // 24 kHz is plenty for a music box behind a 6.2 kHz soft filter: quicker to record, small to keep
     let off: OfflineAudioContext;
     try {
-      off = new OAC(2, Math.ceil((length + TAIL) * 24000), 24000);
+      off = new OAC(2, Math.ceil(seconds * 24000), 24000);
     } catch {
-      off = new OAC(2, Math.ceil((length + TAIL) * 44100), 44100);
+      off = new OAC(2, Math.ceil(seconds * 44100), 44100);
     }
 
     const bus = this.hall(off);
-    for (const e of events) {
-      const human = (Math.random() - 0.5) * 0.016;
-      this.note(off, bus, 0.02 + e.at + human, e.midi, e.vel * (0.92 + Math.random() * 0.16));
-    }
-    const rendered = await off.startRendering();
+    this.score.events.forEach((e, i) => {
+      const when = 0.02 + e.at + this.touch[i].shift;
+      if (when < seconds) this.note(off, bus, when, e.midi, e.vel * this.touch[i].vel);
+    });
+    return off.startRendering();
+  }
 
-    // fold the ringing after the loop's end back onto its start, so the loop has no seam
+  /** Folds the ringing after the loop's end back onto its start, so the loop has no seam. */
+  private fold(rendered: AudioBuffer) {
     const rate = rendered.sampleRate;
-    const loopLength = Math.round(length * rate);
-    const song = off.createBuffer(2, loopLength, rate);
+    const loopLength = Math.round(this.score.length * rate);
+    const song = new AudioBuffer({ numberOfChannels: 2, length: loopLength, sampleRate: rate });
     for (let ch = 0; ch < 2; ch++) {
       const from = rendered.getChannelData(ch);
       const to = song.getChannelData(ch);
@@ -247,11 +311,12 @@ export class MusicBox {
     const buffer = ctx.createBuffer(2, length, rate);
     const fade = Math.exp(Math.log(0.001) / length);
     const preDelay = Math.floor(rate * 0.012);
+    const rand = seeded(23); // the same hall in both recordings
     for (let ch = 0; ch < 2; ch++) {
       const data = buffer.getChannelData(ch);
       let amp = 1;
       for (let i = preDelay; i < length; i++) {
-        data[i] = (Math.random() * 2 - 1) * amp;
+        data[i] = (rand() * 2 - 1) * amp;
         amp *= fade;
       }
     }
